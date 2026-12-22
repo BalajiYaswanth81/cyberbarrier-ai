@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CyberBarrier AI | Security Report</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #07111f;
+            font-family: Arial, sans-serif;
+            color: white;
+            padding: 30px 15px;
+        }
+
+        .header {
+            text-align: center;
+            margin: 20px 0 35px;
+        }
+
+        .header h1 {
+            color: #38bdf8;
+            font-size: 32px;
+        }
+
+        .header p {
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        .card {
+            background: #11243c;
+            border: 1px solid #294563;
+            border-radius: 18px;
+            padding: 35px 25px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .report-label {
+            color: #94a3b8;
+            font-size: 13px;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .card h2 {
+            font-size: 25px;
+            margin-bottom: 20px;
+        }
+
+        .score-circle {
+            width: 155px;
+            height: 155px;
+            border: 7px solid #38bdf8;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 25px auto;
+            background: #0a192b;
+        }
+
+        .score-circle strong {
+            font-size: 43px;
+            color: #38bdf8;
+        }
+
+        .score-circle span {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .risk-status {
+            display: inline-block;
+            background: #1e3a5a;
+            color: #7dd3fc;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 19px;
+            font-weight: bold;
+            margin: 10px 0 25px;
+        }
+
+        .findings {
+            background: #091a2d;
+            border: 1px solid #263e5b;
+            border-radius: 14px;
+            padding: 25px;
+            margin-top: 25px;
+            text-align: left;
+        }
+
+        .findings h3 {
+            color: #38bdf8;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .findings ul {
+            padding-left: 25px;
+        }
+
+        .findings li {
+            color: #cbd5e1;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .empty {
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        .button {
+            display: inline-block;
+            background: #087cf0;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-top: 30px;
+        }
+
+        .button:hover {
+            background: #0369c9;
+        }
+
+        .footer {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 25px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>🛡️ CyberBarrier AI</h1>
+        <p>Advanced Cyber Threat Detection System</p>
+    </div>
+
+    <div class="container">
+        <div class="card">
+
+            <p class="report-label">SCAN COMPLETED</p>
+
+            <h2>{{ title }}</h2>
+
+            <div class="score-circle">
+                <strong>{{ score }}</strong>
+                <span>OUT OF 100</span>
+            </div>
+
+            <div class="risk-status">
+                {{ result }}
+            </div>
+
+            <div class="findings">
+                <h3>🔍 Security Analysis</h3>
+
+                {% if findings %}
+                    <ul>
+                        {% for finding in findings %}
+                            <li>{{ finding }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="empty">No suspicious indicators detected.</p>
+                {% endif %}
+            </div>
+
+            <a href="/" class="button">← Back to Dashboard</a>
+
+            <p class="footer">
+                CyberBarrier AI Security Report<br>
+                Rule-based prototype. LOW RISK does not guarantee that a URL or message is safe.
+            </p>
+
+        </div>
+    </div>
+
+</body>
+</html>

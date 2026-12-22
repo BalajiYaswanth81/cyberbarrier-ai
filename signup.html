@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberBarrier AI - Signup</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #07152e, #102c50);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+.signup-box {
+    width: 90%;
+    max-width: 400px;
+    padding: 35px;
+    background: #10233f;
+    border: 1px solid #24466d;
+    border-radius: 18px;
+    box-shadow: 0 10px 35px #0008;
+}
+
+h1 {
+    text-align: center;
+    color: #42d9ff;
+    margin-bottom: 10px;
+}
+
+p {
+    text-align: center;
+    color: #b8c9dc;
+    margin-bottom: 25px;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    border: 1px solid #345477;
+    border-radius: 8px;
+    background: #091a30;
+    color: white;
+    outline: none;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 15px;
+    background: #16b9e8;
+    border: none;
+    border-radius: 8px;
+    color: #061629;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #54dcff;
+}
+
+a {
+    color: #42d9ff;
+    text-decoration: none;
+}
+
+.login {
+    margin-top: 20px;
+    text-align: center;
+    color: #b8c9dc;
+}
+</style>
+</head>
+
+<body>
+
+<div class="signup-box">
+    <h1>🛡️ CyberBarrier AI</h1>
+    <p>Create Your Account</p>
+
+    <form action="/signup" method="POST">
+        <input type="text" name="username" placeholder="Full Name" required>
+
+        <input type="email" name="email" placeholder="Email Address" required>
+
+        <input type="password" name="password" placeholder="Create Password" minlength="8" required>
+
+        <button type="submit">Create Account</button>
+    </form>
+
+    <div class="login">
+        Already have an account?
+        <a href="/login">Login</a>
+    </div>
+</div>
+
+</body>
+</html>

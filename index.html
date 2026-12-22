@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberBarrier AI Dashboard</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#07111f;color:white}
+
+header{
+background:#101f35;
+padding:22px 7%;
+display:flex;
+justify-content:space-between;
+align-items:center;
+border-bottom:1px solid #263d5c;
+gap:15px
+}
+
+.logo{font-size:25px;font-weight:bold;color:#38bdf8}
+
+.header-right{
+display:flex;
+align-items:center;
+gap:12px;
+flex-wrap:wrap
+}
+
+.status{color:#4ade80;font-size:14px}
+
+.profile{
+background:#087cf0;
+color:white;
+text-decoration:none;
+padding:10px 18px;
+border-radius:8px;
+font-weight:bold;
+font-size:14px
+}
+
+.profile:hover{background:#0563c4}
+
+.logout{
+background:#dc3545;
+color:white;
+text-decoration:none;
+padding:10px 18px;
+border-radius:8px;
+font-weight:bold;
+font-size:14px
+}
+
+.logout:hover{background:#b91c1c}
+
+.container{width:86%;margin:35px auto}
+.welcome{margin-bottom:30px}
+.welcome h1{font-size:34px;margin-bottom:12px}
+.description{color:#a9bad0;line-height:1.6}
+.section-title{margin-bottom:18px;font-size:22px}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:18px;
+margin-bottom:35px
+}
+
+.stat-card,.card,.panel,.history{
+background:#13243b;
+padding:25px;
+border-radius:13px;
+border:1px solid #263d5c
+}
+
+.stat-card{text-align:center}
+.stat-card h3,.card h3{
+color:#9fb4ce;
+font-size:15px;
+margin-bottom:15px
+}
+
+.stat-card h2,.card h2{
+font-size:27px;
+color:#38bdf8
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:20px;
+margin-bottom:35px
+}
+
+.scanner{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:22px;
+margin-bottom:35px
+}
+
+.panel h2{margin-bottom:15px;color:#38bdf8}
+.panel p{margin-bottom:18px}
+
+input,textarea{
+width:100%;
+padding:14px;
+border-radius:8px;
+border:1px solid #36516e;
+background:#09172a;
+color:white;
+margin-bottom:15px;
+outline:none
+}
+
+textarea{height:120px;resize:vertical}
+
+button{
+width:100%;
+padding:14px;
+background:#087cf0;
+color:white;
+border:none;
+border-radius:8px;
+font-weight:bold;
+cursor:pointer
+}
+
+button:hover{background:#0563c4}
+
+.history{
+margin-bottom:30px;
+overflow-wrap:anywhere
+}
+
+.history-item{
+padding:17px 0;
+border-bottom:1px solid #36516e
+}
+
+.history-item:last-child{border-bottom:none}
+.history-item h3{color:#38bdf8;margin-bottom:10px}
+.history-item p{color:#a9bad0;margin:7px 0;line-height:1.5}
+.risk{font-weight:bold}
+.empty{color:#a9bad0;text-align:center;padding:20px}
+
+.footer{
+text-align:center;
+padding:30px;
+color:#8095af;
+line-height:1.8
+}
+
+@media(max-width:900px){
+.stats{grid-template-columns:repeat(2,1fr)}
+}
+
+@media(max-width:750px){
+.cards,.scanner{grid-template-columns:1fr}
+.welcome h1{font-size:25px}
+.container{width:92%}
+header{padding:18px 4%;flex-wrap:wrap}
+.logo{font-size:19px}
+.header-right{gap:10px;flex-wrap:wrap}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">🛡️ CyberBarrier AI</div>
+
+<div class="header-right">
+<div class="status">● Security Dashboard</div>
+<a href="/profile" class="profile">👤 Profile</a>
+<a href="/logout" class="logout">Logout</a>
+</div>
+</header>
+
+<div class="container">
+
+<div class="welcome">
+<h1>Welcome, {{ session.get('username', 'User') }}! 👋</h1>
+<p class="description">
+Your digital security center. Detect suspicious URLs and phishing messages with smart security analysis.
+</p>
+</div>
+
+<h2 class="section-title">📊 Risk Statistics</h2>
+
+<div class="stats">
+<div class="stat-card"><h3>Total Scans</h3><h2>{{ total_scans }}</h2></div>
+<div class="stat-card"><h3>🔴 High Risk</h3><h2>{{ high_risk }}</h2></div>
+<div class="stat-card"><h3>🟢 Safe Scans</h3><h2>{{ safe_scans }}</h2></div>
+<div class="stat-card"><h3>🟡 Suspicious</h3><h2>{{ suspicious_scans }}</h2></div>
+</div>
+
+<h2 class="section-title">Security Overview</h2>
+
+<div class="cards">
+<div class="card"><h3>🔗 URL Scanner</h3><h2>Active</h2></div>
+<div class="card"><h3>📩 Phishing Detector</h3><h2>Active</h2></div>
+<div class="card"><h3>🛡️ Protection Status</h3><h2>Ready</h2></div>
+</div>
+
+<h2 class="section-title">Security Scanners</h2>
+
+<div class="scanner">
+
+<div class="panel">
+<h2>🔗 Website URL Scanner</h2>
+<p class="description">Check website links for suspicious security patterns.</p>
+
+<form action="/scan-url" method="POST">
+<input type="text" name="url" placeholder="Enter website URL..." required>
+<button type="submit">Scan Website</button>
+</form>
+</div>
+
+<div class="panel">
+<h2>📩 Phishing Message Detector</h2>
+<p class="description">Analyze suspicious SMS, emails and online messages.</p>
+
+<form action="/scan-message" method="POST">
+<textarea name="message" placeholder="Paste suspicious message here..." required></textarea>
+<button type="submit">Analyze Message</button>
+</form>
+</div>
+
+</div>
+
+<h2 class="section-title">📜 Scan History</h2>
+
+<div class="history">
+
+{% if history %}
+{% for item in history %}
+
+<div class="history-item">
+<h3>{{ item['scan_type'] }}</h3>
+<p><strong>Target:</strong> {{ item['target'] }}</p>
+<p><strong>Risk Score:</strong> {{ item['score'] }}/100</p>
+<p><strong>Result:</strong> <span class="risk">{{ item['result'] }}</span></p>
+<p><strong>Date:</strong> {{ item['scanned_at'] }}</p>
+</div>
+
+{% endfor %}
+{% else %}
+
+<div class="empty">
+<p>No scans yet.</p>
+<p>Start scanning to see your scan history!</p>
+</div>
+
+{% endif %}
+
+</div>
+</div>
+
+<div class="footer">
+<p>CyberBarrier AI | Smart Protection Against Cyber Threats 🛡️</p>
+<p>College Hackathon Project</p>
+</div>
+
+</body>
+</html>
