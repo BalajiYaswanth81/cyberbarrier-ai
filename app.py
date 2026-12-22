@@ -10,9 +10,24 @@ import ipaddress
 
 app = Flask(__name__)
 
-app.secret_key = "cyberbarrier-ai-local-secret-change-before-deployment"
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "cyberbarrier-ai-local-secret-change-before-deployment"
+)
 
-DB_PATH = os.path.join(app.root_path, "cyberbarrier.db")
+DB_PATH = os.environ.get(
+    "DATABASE_PATH",
+    os.path.join(app.root_path, "cyberbarrier.db")
+)
+
+
+# =====================================
+# DATABASE CONNECTION
+# =====================================
+
+def get_db_connection():
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    return conn
 
 
 # =====================================
@@ -20,40 +35,47 @@ DB_PATH = os.path.join(app.root_path, "cyberbarrier.db")
 # =====================================
 
 def init_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_db_connection()
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            password TEXT NOT NULL
-        )
-    """)
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password TEXT NOT NULL
+            )
+        """)
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS scan_history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            scan_type TEXT,
-            target TEXT,
-            score INTEGER,
-            result TEXT,
-            scanned_at TEXT
-        )
-    """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS scan_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_type TEXT,
+                target TEXT,
+                score INTEGER,
+                result TEXT,
+                scanned_at TEXT
+            )
+        """)
 
-    columns = [
-        row[1] for row in
-        conn.execute("PRAGMA table_info(scan_history)").fetchall()
-    ]
+        columns = [
+            row[1] for row in
+            conn.execute("PRAGMA table_info(scan_history)").fetchall()
+        ]
 
-    if "user_id" not in columns:
-        conn.execute(
-            "ALTER TABLE scan_history ADD COLUMN user_id INTEGER"
-        )
+        if "user_id" not in columns:
+            conn.execute(
+                "ALTER TABLE scan_history ADD COLUMN user_id INTEGER"
+            )
 
-    conn.commit()
-    conn.close()
+        conn.commit()
+
+    finally:
+        conn.close()
+
+
+# IMPORTANT: Initialize database when Gunicorn imports this file.
+init_db()
 
 
 # =====================================
@@ -76,23 +98,26 @@ def login_required(route_function):
 # =====================================
 
 def save_history(scan_type, target, score, result):
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_db_connection()
 
-    conn.execute("""
-        INSERT INTO scan_history
-        (scan_type, target, score, result, scanned_at, user_id)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (
-        scan_type,
-        target[:500],
-        score,
-        result,
-        datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
-        session["user_id"]
-    ))
+    try:
+        conn.execute("""
+            INSERT INTO scan_history
+            (scan_type, target, score, result, scanned_at, user_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            scan_type,
+            target[:500],
+            score,
+            result,
+            datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
+            session["user_id"]
+        ))
 
-    conn.commit()
-    conn.close()
+        conn.commit()
+
+    finally:
+        conn.close()
 
 
 # =====================================
@@ -116,7 +141,7 @@ def signup():
 
         hashed_password = generate_password_hash(password)
 
-        conn = sqlite3.connect(DB_PATH)
+        conn = get_db_connection()
 
         try:
             conn.execute("""
@@ -125,13 +150,14 @@ def signup():
             """, (username, email, hashed_password))
 
             conn.commit()
-            conn.close()
 
             return redirect(url_for("login"))
 
         except sqlite3.IntegrityError:
-            conn.close()
             return "This email is already registered. Please login."
+
+        finally:
+            conn.close()
 
     return render_template("signup.html")
 
@@ -148,14 +174,16 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        conn = sqlite3.connect(DB_PATH)
+        conn = get_db_connection()
         conn.row_factory = sqlite3.Row
 
-        user = conn.execute("""
-            SELECT * FROM users WHERE email = ?
-        """, (email,)).fetchone()
+        try:
+            user = conn.execute("""
+                SELECT * FROM users WHERE email = ?
+            """, (email,)).fetchone()
 
-        conn.close()
+        finally:
+            conn.close()
 
         if user and check_password_hash(user["password"], password):
 
@@ -191,15 +219,17 @@ def logout():
 @login_required
 def profile():
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_db_connection()
     conn.row_factory = sqlite3.Row
 
-    user = conn.execute("""
-        SELECT username, email FROM users
-        WHERE id = ?
-    """, (session["user_id"],)).fetchone()
+    try:
+        user = conn.execute("""
+            SELECT username, email FROM users
+            WHERE id = ?
+        """, (session["user_id"],)).fetchone()
 
-    conn.close()
+    finally:
+        conn.close()
 
     if user is None:
         session.clear()
@@ -226,31 +256,33 @@ def change_password():
     if new_password != confirm_password:
         return "New passwords do not match."
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_db_connection()
 
-    user = conn.execute("""
-        SELECT password FROM users WHERE id = ?
-    """, (session["user_id"],)).fetchone()
+    try:
+        user = conn.execute("""
+            SELECT password FROM users WHERE id = ?
+        """, (session["user_id"],)).fetchone()
 
-    if not user or not check_password_hash(user[0], old_password):
+        if not user or not check_password_hash(user[0], old_password):
+            return "Incorrect current password."
+
+        hashed_password = generate_password_hash(new_password)
+
+        conn.execute("""
+            UPDATE users SET password = ?
+            WHERE id = ?
+        """, (hashed_password, session["user_id"]))
+
+        conn.commit()
+
+    finally:
         conn.close()
-        return "Incorrect current password."
-
-    hashed_password = generate_password_hash(new_password)
-
-    conn.execute("""
-        UPDATE users SET password = ?
-        WHERE id = ?
-    """, (hashed_password, session["user_id"]))
-
-    conn.commit()
-    conn.close()
 
     return "Password updated successfully! <a href='/profile'>Go Back</a>"
 
 
 # =====================================
-# ADVANCED FREE URL DETECTION ENGINE
+# URL DETECTION ENGINE
 # =====================================
 
 def analyze_url(url):
@@ -272,7 +304,6 @@ def analyze_url(url):
         url = "https://" + url
 
     try:
-
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()
 
@@ -282,29 +313,22 @@ def analyze_url(url):
             ]
 
     except Exception:
-
         return 100, "HIGH RISK", [
             "Invalid URL format detected."
         ]
 
-    # 1. HTTPS CHECK
-
+    # HTTPS CHECK
     if parsed.scheme == "http":
-
         score += 15
-
         findings.append(
             "Website does not use HTTPS encryption."
         )
 
-    # 2. IP ADDRESS CHECK
-
+    # IP ADDRESS CHECK
     try:
-
         ipaddress.ip_address(host)
 
         score += 30
-
         findings.append(
             "Website uses a direct IP address instead of a normal domain."
         )
@@ -312,18 +336,14 @@ def analyze_url(url):
     except ValueError:
         pass
 
-    # 3. USER INFORMATION / @ CHECK
-
+    # USER INFORMATION / @ CHECK
     if "@" in parsed.netloc:
-
         score += 30
-
         findings.append(
             "URL contains an unusual @ symbol."
         )
 
-    # 4. URL SHORTENER CHECK
-
+    # URL SHORTENER CHECK
     shorteners = [
         "bit.ly",
         "tinyurl.com",
@@ -334,15 +354,12 @@ def analyze_url(url):
     ]
 
     if host in shorteners:
-
         score += 20
-
         findings.append(
             "URL uses a shortened link that hides the destination."
         )
 
-    # 5. SUSPICIOUS KEYWORDS
-
+    # SUSPICIOUS KEYWORDS
     suspicious_words = [
         "login",
         "verify",
@@ -365,97 +382,72 @@ def analyze_url(url):
     ]
 
     if matched_words:
-
         score += min(25, len(matched_words) * 10)
-
         findings.append(
             "Suspicious URL keywords: " + ", ".join(matched_words)
         )
 
-    # 6. URL LENGTH CHECK
-
+    # URL LENGTH CHECK
     if len(url) > 100:
-
         score += 10
-
         findings.append(
             "Unusually long URL detected."
         )
 
-    # 7. SUBDOMAIN CHECK
-
+    # SUBDOMAIN CHECK
     if len(host.split(".")) >= 5:
-
         score += 15
-
         findings.append(
             "Unusually high number of subdomains detected."
         )
 
-    # 8. INTERNATIONAL DOMAIN CHECK
-
+    # INTERNATIONAL DOMAIN CHECK
     if "xn--" in host:
-
         score += 20
-
         findings.append(
             "International domain encoding detected. "
             "Check for possible lookalike characters."
         )
 
-    # 9. HYPHEN CHECK
-
+    # HYPHEN CHECK
     if host.count("-") >= 3:
-
         score += 10
-
         findings.append(
             "Domain contains an unusually high number of hyphens."
         )
 
-    # 10. URL ENCODING CHECK
-
+    # URL ENCODING CHECK
     decoded_url = unquote(url)
 
     if decoded_url != url:
-
         if re.search(r"javascript:|data:|%00", url, re.I):
-
             score += 25
-
             findings.append(
                 "Potentially dangerous encoded URL content detected."
             )
 
-    # 11. EXECUTABLE DOWNLOAD CHECK
-
+    # EXECUTABLE DOWNLOAD CHECK
     if re.search(
         r"\.(exe|apk|bat|scr|msi)(?:$|\?)",
         url,
         re.I
     ):
-
         score += 25
-
         findings.append(
             "URL points to a potentially risky executable download."
         )
 
     # FINAL RISK SCORE
-
     score = min(score, 100)
 
     if score >= 70:
         result = "HIGH RISK"
-
     elif score >= 35:
         result = "SUSPICIOUS"
-
     else:
         result = "LOW RISK"
 
     if not findings:
-
         findings.append(
             "No suspicious indicators detected by local analysis rules."
         )
@@ -475,58 +467,35 @@ def analyze_message(message):
     text = message.lower()
 
     if re.search(r"urgent|immediately|act now", text):
-
         score += 20
-
-        findings.append(
-            "Urgent language detected."
-        )
+        findings.append("Urgent language detected.")
 
     if re.search(r"otp|password|pin", text):
-
         score += 30
-
-        findings.append(
-            "Sensitive information requested."
-        )
+        findings.append("Sensitive information requested.")
 
     if re.search(r"prize|lottery|you won", text):
-
         score += 20
-
-        findings.append(
-            "Possible fake prize or lottery message."
-        )
+        findings.append("Possible fake prize or lottery message.")
 
     if re.search(r"click here|verify your account", text):
-
         score += 20
-
-        findings.append(
-            "Suspicious call to action detected."
-        )
+        findings.append("Suspicious call to action detected.")
 
     if re.search(r"pay now|payment required", text):
-
         score += 20
-
-        findings.append(
-            "Suspicious payment request detected."
-        )
+        findings.append("Suspicious payment request detected.")
 
     score = min(score, 100)
 
     if score >= 50:
         result = "HIGH RISK"
-
     elif score >= 20:
         result = "SUSPICIOUS"
-
     else:
         result = "LOW RISK"
 
     if not findings:
-
         findings.append(
             "No suspicious indicators detected by current rules."
         )
@@ -542,39 +511,41 @@ def analyze_message(message):
 @login_required
 def home():
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_db_connection()
     conn.row_factory = sqlite3.Row
 
     user_id = session["user_id"]
 
-    history = conn.execute("""
-        SELECT * FROM scan_history
-        WHERE user_id = ?
-        ORDER BY id DESC
-        LIMIT 10
-    """, (user_id,)).fetchall()
+    try:
+        history = conn.execute("""
+            SELECT * FROM scan_history
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT 10
+        """, (user_id,)).fetchall()
 
-    total_scans = conn.execute("""
-        SELECT COUNT(*) FROM scan_history
-        WHERE user_id = ?
-    """, (user_id,)).fetchone()[0]
+        total_scans = conn.execute("""
+            SELECT COUNT(*) FROM scan_history
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()[0]
 
-    high_risk = conn.execute("""
-        SELECT COUNT(*) FROM scan_history
-        WHERE user_id = ? AND result = 'HIGH RISK'
-    """, (user_id,)).fetchone()[0]
+        high_risk = conn.execute("""
+            SELECT COUNT(*) FROM scan_history
+            WHERE user_id = ? AND result = 'HIGH RISK'
+        """, (user_id,)).fetchone()[0]
 
-    safe_scans = conn.execute("""
-        SELECT COUNT(*) FROM scan_history
-        WHERE user_id = ? AND result = 'LOW RISK'
-    """, (user_id,)).fetchone()[0]
+        safe_scans = conn.execute("""
+            SELECT COUNT(*) FROM scan_history
+            WHERE user_id = ? AND result = 'LOW RISK'
+        """, (user_id,)).fetchone()[0]
 
-    suspicious_scans = conn.execute("""
-        SELECT COUNT(*) FROM scan_history
-        WHERE user_id = ? AND result = 'SUSPICIOUS'
-    """, (user_id,)).fetchone()[0]
+        suspicious_scans = conn.execute("""
+            SELECT COUNT(*) FROM scan_history
+            WHERE user_id = ? AND result = 'SUSPICIOUS'
+        """, (user_id,)).fetchone()[0]
 
-    conn.close()
+    finally:
+        conn.close()
 
     return render_template(
         "index.html",
@@ -656,8 +627,6 @@ def scan_message():
 # =====================================
 
 if __name__ == "__main__":
-
-    init_db()
 
     print("====================================")
     print(" CYBERBARRIER AI")
